@@ -1,0 +1,23 @@
+# Environment variables (Contains secret API keys)
+.env
+.env.local
+.env.*.local
+
+# Python virtual environments
+venv/
+env/
+ENV/
+.venv/
+
+# Python cache & compiled bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+
+# Streamlit config & cache
+.streamlit/
+
+# OS generated files
+.DS_Store
+Thumbs.db
