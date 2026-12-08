@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fake News Detector & Live News Radar | Real-Time Verification</title>
+    <meta name="description" content="A state-of-the-art real-time fake news detector and live breaking news fact-checking platform powered by GNews and verified news sources.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Top Real-Time Breaking News Ticker -->
+    <div class="top-ticker-bar" id="top-ticker">
+        <div class="ticker-badge">
+            <span class="live-beacon"></span>
+            <span class="ticker-label">LIVE RADAR</span>
+        </div>
+        <div class="ticker-content-wrapper">
+            <div class="ticker-content" id="ticker-text">
+                <span class="ticker-item"><i class="fa-solid fa-spinner fa-spin"></i> Initializing real-time breaking news stream...</span>
+            </div>
+        </div>
+        <div class="ticker-action">
+            <button type="button" id="ticker-check-btn" class="ticker-btn" title="Fact-check current breaking headline">
+                <i class="fa-solid fa-bolt"></i> Verify
+            </button>
+        </div>
+    </div>
+
+    <div class="app-layout">
+        <!-- Sidebar Navigation & Status -->
+        <aside class="sidebar">
+            <div class="brand-header">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div class="brand-title">
+                    <h2>FactCheck AI</h2>
+                    <span class="live-subtitle"><span class="pulse-dot"></span> Real-Time Intelligence</span>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="sidebar-nav">
+                <button type="button" class="nav-tab active" data-tab="tab-claim">
+                    <i class="fa-solid fa-magnifying-glass-chart"></i>
+                    <span>Claim Checker</span>
+                    <span class="tab-badge">Live</span>
+                </button>
+                <button type="button" class="nav-tab" data-tab="tab-radar">
+                    <i class="fa-solid fa-satellite-dish"></i>
+                    <span>Breaking Radar</span>
+                    <span class="tab-badge hot" id="radar-count-badge">8</span>
+                </button>
+                <button type="button" class="nav-tab" data-tab="tab-url">
+                    <i class="fa-solid fa-link"></i>
+                    <span>URL Extractor</span>
+                </button>
+                <button type="button" class="nav-tab" data-tab="tab-history">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span>Session History</span>
+                    <span class="tab-badge counter" id="history-count-badge">0</span>
+                </button>
+            </nav>
+
+            <!-- API Status Card -->
+            <div class="sidebar-section">
+                <h3 class="section-heading"><i class="fa-solid fa-sliders"></i> System Engine</h3>
+                <div id="api-status-card" class="status-card {% if is_api_configured %}connected{% else %}disconnected{% endif %}">
+                    <div class="status-indicator">
+                        <span class="status-dot"></span>
+                        <strong id="status-title">{% if is_api_configured %}API Connected{% else %}API Not Configured{% endif %}</strong>
+                    </div>
+                    <p class="status-desc" id="status-desc">
+                        {% if is_api_configured %}
+                            Live GNews API & Multi-Source Index Active
+                        {% else %}
+                            Please configure <code>API_KEY</code> in <code>.env</code> file.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Real-Time Session Metrics Widget -->
+            <div class="sidebar-section">
+                <h3 class="section-heading"><i class="fa-solid fa-chart-pie"></i> Session Radar</h3>
+                <div class="stats-mini-grid">
+                    <div class="stat-mini-card">
+                        <span class="stat-label">Verified</span>
+                        <strong class="stat-value" id="stat-total">0</strong>
+                    </div>
+                    <div class="stat-mini-card stat-success">
+                        <span class="stat-label">True</span>
+                        <strong class="stat-value" id="stat-true">0</strong>
+                    </div>
+                    <div class="stat-mini-card stat-danger">
+                        <span class="stat-label">False</span>
+                        <strong class="stat-value" id="stat-false">0</strong>
+                    </div>
+                    <div class="stat-mini-card stat-warning">
+                        <span class="stat-label">Unverified</span>
+                        <strong class="stat-value" id="stat-unverified">0</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Verdict Legend -->
+            <div class="sidebar-section">
+                <h3 class="section-heading"><i class="fa-solid fa-scale-balanced"></i> Verdict Legend</h3>
+                <div class="legend-list">
+                    <div class="legend-item legend-true">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <div>
+                            <strong>TRUE</strong>
+                            <span>Corroborated by verified sources</span>
+                        </div>
+                    </div>
+                    <div class="legend-item legend-false">
+                        <i class="fa-solid fa-circle-xmark"></i>
+                        <div>
+                            <strong>FALSE</strong>
+                            <span>Debunked or fabricated claim</span>
+                        </div>
+                    </div>
+                    <div class="legend-item legend-unverified">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <div>
+                            <strong>UNVERIFIED</strong>
+                            <span>No matching news reports</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <p><i class="fa-solid fa-bolt"></i> Real-Time AI Fact-Checking</p>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            
+            <!-- ========================================================= -->
+            <!-- TAB 1: REAL-TIME CLAIM CHECKER & LIVE TYPING ANALYSIS     -->
+            <!-- ========================================================= -->
+            <section id="tab-claim" class="tab-pane active">
+                <header class="content-header">
+                    <div class="hero-badge">
+                        <span class="live-beacon"></span> Real-Time Verification & Linguistic Radar
+                    </div>
+                    <h1 class="page-title">Real-Time News Fact-Checker</h1>
+                    <p class="page-subtitle">
+                        Analyze headlines, rumors, and claims in real-time. Evaluates clickbait tone, sensationalism, and verifies facts against live global databases.
+                    </p>
+                </header>
+
+                <!-- Input Form Card -->
+                <section class="input-card">
+                    <div class="card-header">
+                        <span class="card-label"><i class="fa-solid fa-keyboard"></i> Test Claim or Headline</span>
+                        <div class="live-mode-toggle">
+                            <label class="switch-label" for="live-autocheck-toggle">
+                                <input type="checkbox" id="live-autocheck-toggle">
+                                <span class="toggle-slider"></span>
+                                <span class="toggle-text"><i class="fa-solid fa-bolt"></i> Live Auto-Check</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Sample Claims Buttons -->
+                    <div class="sample-chips">
+                        <span class="sample-label">Try sample:</span>
+                        <button type="button" class="chip-btn" data-claim="NASA James Webb Space Telescope discovers oldest galaxy in deep space">
+                            <i class="fa-solid fa-lightbulb"></i> NASA James Webb
+                        </button>
+                        <button type="button" class="chip-btn" data-claim="SHOCKING: Miracle cancer cure secretly banned by mainstream doctors!">
+                            <i class="fa-solid fa-triangle-exclamation"></i> Miracle Cure Rumor
+                        </button>
+                        <button type="button" class="chip-btn" data-claim="Mass produced commercial flying cars were widely launched in 1850">
+                            <i class="fa-solid fa-lightbulb"></i> Flying cars in 1850
+                        </button>
+                        <button type="button" class="chip-btn" data-claim="Global climate summit reaches agreement on renewable targets">
+                            <i class="fa-solid fa-lightbulb"></i> UN Climate Agreement
+                        </button>
+                    </div>
+
+                    <!-- Form -->
+                    <form id="fact-check-form" class="fact-form">
+                        <div class="textarea-wrapper">
+                            <textarea
+                                id="news-input"
+                                name="news_text"
+                                placeholder="Type, paste a news headline, or enter a statement to analyze in real time..."
+                                rows="3"
+                                required
+                            ></textarea>
+                            <div class="textarea-footer">
+                                <div class="footer-left">
+                                    <span id="char-count" class="char-count">0 chars</span>
+                                    <span class="count-divider">•</span>
+                                    <span id="word-count" class="char-count">0 words</span>
+                                    <span class="count-divider">•</span>
+                                    <span id="reading-time" class="char-count">0s read</span>
+                                </div>
+                                <button type="button" id="clear-btn" class="clear-btn" title="Clear text">
+                                    <i class="fa-solid fa-trash-can"></i> Clear
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Real-Time As-You-Type Linguistic Radar Card -->
+                        <div class="linguistic-radar-card" id="linguistic-radar">
+                            <div class="radar-header">
+                                <div class="radar-title">
+                                    <i class="fa-solid fa-wave-square"></i>
+                                    <span>Live Linguistic & Clickbait Radar</span>
+                                </div>
+                                <div class="risk-badge badge-neutral" id="clickbait-risk-badge">
+                                    <span>ANALYZING</span>
+                                </div>
+                            </div>
+                            <div class="radar-meters-grid">
+                                <div class="meter-item">
+                                    <div class="meter-labels">
+                                        <span>Sensationalism</span>
+                                        <strong id="val-sensational">0%</strong>
+                                    </div>
+                                    <div class="meter-track">
+                                        <div class="meter-fill fill-sensational" id="bar-sensational" style="width: 0%;"></div>
+                                    </div>
+                                </div>
+                                <div class="meter-item">
+                                    <div class="meter-labels">
+                                        <span>Emotional Intensity</span>
+                                        <strong id="val-emotional">0%</strong>
+                                    </div>
+                                    <div class="meter-track">
+                                        <div class="meter-fill fill-emotional" id="bar-emotional" style="width: 0%;"></div>
+                                    </div>
+                                </div>
+                                <div class="meter-item">
+                                    <div class="meter-labels">
+                                        <span>Subjectivity / Opinion</span>
+                                        <strong id="val-subjectivity">0%</strong>
+                                    </div>
+                                    <div class="meter-track">
+                                        <div class="meter-fill fill-subjectivity" id="bar-subjectivity" style="width: 0%;"></div>
+                                    </div>
+                                </div>
+                                <div class="meter-item">
+                                    <div class="meter-labels">
+                                        <span>SHOUTING / Caps Ratio</span>
+                                        <strong id="val-caps">0%</strong>
+                                    </div>
+                                    <div class="meter-track">
+                                        <div class="meter-fill fill-caps" id="bar-caps" style="width: 0%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="detected-keywords-row" id="detected-keywords-row" style="display: none;">
+                                <span class="flag-label"><i class="fa-solid fa-flag"></i> Flagged Trigger Words:</span>
+                                <div class="keyword-tags" id="keyword-tags"></div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" id="submit-btn" class="btn btn-primary">
+                                <i class="fa-solid fa-bolt-lightning"></i>
+                                <span id="btn-text">Verify Claim in Real-Time</span>
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- TAB 2: LIVE BREAKING NEWS RADAR STREAM                    -->
+            <!-- ========================================================= -->
+            <section id="tab-radar" class="tab-pane">
+                <header class="content-header">
+                    <div class="hero-badge live-badge">
+                        <span class="live-beacon"></span> Live Breaking News Radar
+                    </div>
+                    <h1 class="page-title">Real-Time Global News Stream</h1>
+                    <p class="page-subtitle">
+                        Live stream of breaking world headlines updated in real time. Click any headline to immediately run multi-source fact-checking.
+                    </p>
+                </header>
+
+                <div class="radar-controls-card">
+                    <div class="category-filters" id="radar-categories">
+                        <button type="button" class="category-chip active" data-category="general"><i class="fa-solid fa-globe"></i> General</button>
+                        <button type="button" class="category-chip" data-category="technology"><i class="fa-solid fa-microchip"></i> Technology</button>
+                        <button type="button" class="category-chip" data-category="science"><i class="fa-solid fa-flask"></i> Science</button>
+                        <button type="button" class="category-chip" data-category="health"><i class="fa-solid fa-heart-pulse"></i> Health</button>
+                        <button type="button" class="category-chip" data-category="business"><i class="fa-solid fa-chart-line"></i> Business</button>
+                        <button type="button" class="category-chip" data-category="world"><i class="fa-solid fa-earth-americas"></i> World</button>
+                    </div>
+
+                    <div class="radar-refresh-panel">
+                        <div class="countdown-indicator">
+                            <i class="fa-solid fa-clock"></i>
+                            <span>Next scan in <strong id="refresh-countdown">30s</strong></span>
+                        </div>
+                        <button type="button" id="pause-refresh-btn" class="btn btn-secondary btn-sm" title="Pause / Resume Live Feed">
+                            <i class="fa-solid fa-pause"></i> <span>Pause</span>
+                        </button>
+                        <button type="button" id="manual-refresh-btn" class="btn btn-secondary btn-sm" title="Force Refresh Now">
+                            <i class="fa-solid fa-rotate"></i> <span>Refresh Now</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="radar-feed-container">
+                    <div id="radar-loading" class="loading-container" style="display: none;">
+                        <div class="spinner-pulse"></div>
+                        <h3>Scanning global news feeds in real time...</h3>
+                    </div>
+                    <div class="radar-grid" id="radar-articles-grid">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- TAB 3: REAL-TIME URL ARTICLE EXTRACTOR                    -->
+            <!-- ========================================================= -->
+            <section id="tab-url" class="tab-pane">
+                <header class="content-header">
+                    <div class="hero-badge">
+                        <i class="fa-solid fa-link"></i> Web Article Scanner
+                    </div>
+                    <h1 class="page-title">Real-Time URL Fact-Checker</h1>
+                    <p class="page-subtitle">
+                        Paste any online article link. The engine extracts the headline, summary, and publisher metadata to check against credible sources.
+                    </p>
+                </header>
+
+                <div class="url-card">
+                    <form id="url-extract-form" class="url-form">
+                        <div class="url-input-group">
+                            <i class="fa-solid fa-globe url-icon"></i>
+                            <input
+                                type="url"
+                                id="url-input"
+                                placeholder="https://www.bbc.com/news/... or any news article link"
+                                required
+                            />
+                            <button type="submit" id="url-submit-btn" class="btn btn-primary">
+                                <i class="fa-solid fa-satellite-dish"></i> Extract & Fact-Check
+                            </button>
+                        </div>
+                    </form>
+
+                    <div id="url-extracted-preview" class="extracted-preview-box" style="display: none;">
+                        <div class="preview-header">
+                            <span class="preview-badge"><i class="fa-solid fa-file-lines"></i> Extracted Web Content</span>
+                            <span class="preview-domain" id="extracted-domain">domain.com</span>
+                        </div>
+                        <h3 id="extracted-title">Article Title</h3>
+                        <p id="extracted-description">Extracted summary description...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- TAB 4: SESSION HISTORY & EXPORT                           -->
+            <!-- ========================================================= -->
+            <section id="tab-history" class="tab-pane">
+                <header class="content-header">
+                    <div class="hero-badge">
+                        <i class="fa-solid fa-clock-rotate-left"></i> Session Audit Trail
+                    </div>
+                    <h1 class="page-title">Live Verification History</h1>
+                    <p class="page-subtitle">
+                        Record of all claims analyzed during your current session. Filter, inspect, or export verification reports.
+                    </p>
+                </header>
+
+                <div class="history-controls-bar">
+                    <div class="filter-chips">
+                        <button type="button" class="history-filter active" data-filter="ALL">All (<span id="count-all">0</span>)</button>
+                        <button type="button" class="history-filter" data-filter="TRUE">✅ True (<span id="count-true">0</span>)</button>
+                        <button type="button" class="history-filter" data-filter="FALSE">❌ False (<span id="count-false">0</span>)</button>
+                        <button type="button" class="history-filter" data-filter="UNVERIFIED">⚠️ Unverified (<span id="count-unverified">0</span>)</button>
+                    </div>
+                    <div class="export-actions">
+                        <button type="button" id="export-json-btn" class="btn btn-outline btn-sm">
+                            <i class="fa-solid fa-file-code"></i> Export JSON
+                        </button>
+                        <button type="button" id="export-csv-btn" class="btn btn-outline btn-sm">
+                            <i class="fa-solid fa-file-csv"></i> Export CSV
+                        </button>
+                        <button type="button" id="clear-history-btn" class="btn btn-outline btn-sm btn-danger">
+                            <i class="fa-solid fa-trash"></i> Clear
+                        </button>
+                    </div>
+                </div>
+
+                <div class="history-table-container">
+                    <table class="history-table" id="history-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Claim / Headline</th>
+                                <th>Verdict</th>
+                                <th>Credibility</th>
+                                <th>Consensus</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body">
+                            <tr class="empty-row">
+                                <td colspan="6"><i class="fa-solid fa-inbox"></i> No claims verified yet in this session.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- REAL-TIME STEPPED VERIFICATION PIPELINE (Loading State)   -->
+            <!-- ========================================================= -->
+            <div id="pipeline-loading-state" class="pipeline-container" style="display: none;">
+                <div class="pipeline-header">
+                    <div class="spinner-pulse"></div>
+                    <div>
+                        <h3>Executing Real-Time Verification Pipeline...</h3>
+                        <p class="pipeline-sub">Cross-referencing global databases and fact-checking records</p>
+                    </div>
+                </div>
+                <div class="pipeline-steps">
+                    <div class="pipe-step active" id="step-1">
+                        <div class="step-bullet"><i class="fa-solid fa-quote-left"></i></div>
+                        <div class="step-label">1. Entity & Claim Extraction</div>
+                    </div>
+                    <div class="pipe-step" id="step-2">
+                        <div class="step-bullet"><i class="fa-solid fa-globe"></i></div>
+                        <div class="step-label">2. Real-Time GNews & DB Query</div>
+                    </div>
+                    <div class="pipe-step" id="step-3">
+                        <div class="step-bullet"><i class="fa-solid fa-scale-balanced"></i></div>
+                        <div class="step-label">3. Consensus Cross-Referencing</div>
+                    </div>
+                    <div class="pipe-step" id="step-4">
+                        <div class="step-bullet"><i class="fa-solid fa-gauge-high"></i></div>
+                        <div class="step-label">4. Credibility Scoring & Verdict</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Error Banner -->
+            <div id="error-banner" class="alert-box alert-error" style="display: none;">
+                <div class="alert-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
+                <div class="alert-body">
+                    <h4 id="error-title">Error</h4>
+                    <p id="error-message">An error occurred while checking the claim.</p>
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- RESULTS DISPLAY SECTION                                   -->
+            <!-- ========================================================= -->
+            <section id="results-section" class="results-section" style="display: none;">
+                <div class="results-header">
+                    <div class="results-title-group">
+                        <h2><i class="fa-solid fa-square-poll-vertical"></i> Fact-Check Result</h2>
+                        <span class="live-tag"><span class="pulse-dot"></span> Live Verification Complete</span>
+                    </div>
+                    <div class="results-meta-actions">
+                        <span id="result-timestamp" class="result-time">Just now</span>
+                        <button type="button" id="copy-summary-btn" class="btn btn-outline btn-sm" title="Copy summary badge">
+                            <i class="fa-solid fa-copy"></i> Copy Summary
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Main Verdict Banner -->
+                <div id="verdict-banner" class="verdict-banner verdict-true">
+                    <div class="verdict-main-row">
+                        <div class="verdict-icon-container">
+                            <i id="verdict-icon" class="fa-solid fa-circle-check"></i>
+                        </div>
+                        <div class="verdict-details">
+                            <div class="verdict-tag" id="verdict-tag">VERDICT: TRUE</div>
+                            <h3 id="verdict-headline">Corroborated by verified sources</h3>
+                            <p id="verdict-description">The claim is supported by credible reports.</p>
+                        </div>
+                        <!-- Credibility Score Gauge -->
+                        <div class="credibility-gauge-box">
+                            <div class="gauge-ring-wrapper">
+                                <div class="gauge-value" id="gauge-score-value">94%</div>
+                                <span class="gauge-sub">Credibility</span>
+                            </div>
+                            <div class="confidence-tag" id="verdict-confidence">Confidence: HIGH</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fact Check Details & Metadata Card -->
+                <div class="card detail-card" id="detail-card">
+                    <div class="card-title-bar">
+                        <h3><i class="fa-solid fa-clipboard-list"></i> Verification Details & Source Matrix</h3>
+                        <span class="consensus-badge" id="consensus-badge">Consensus: Corroborated</span>
+                    </div>
+                    <div class="detail-grid">
+                        <div class="detail-item" id="detail-claim-container">
+                            <span class="detail-label"><i class="fa-solid fa-quote-left"></i> Claim Queried:</span>
+                            <p class="detail-value" id="detail-claim">-</p>
+                        </div>
+                        <div class="detail-item" id="detail-rating-container">
+                            <span class="detail-label"><i class="fa-solid fa-tag"></i> Rating Label:</span>
+                            <p class="detail-value"><span class="badge" id="detail-rating">-</span></p>
+                        </div>
+                        <div class="detail-item" id="detail-source-container">
+                            <span class="detail-label"><i class="fa-solid fa-building-columns"></i> Primary Source:</span>
+                            <p class="detail-value" id="detail-source">-</p>
+                        </div>
+                        <div class="detail-item full-width" id="detail-explanation-container">
+                            <span class="detail-label"><i class="fa-solid fa-align-left"></i> Summary / Explanation:</span>
+                            <p class="detail-value explanation-text" id="detail-explanation">-</p>
+                        </div>
+                        <div class="detail-item full-width" id="detail-reference-container" style="display: none;">
+                            <span class="detail-label"><i class="fa-solid fa-arrow-up-right-from-square"></i> Reference Link:</span>
+                            <p class="detail-value">
+                                <a href="#" id="detail-reference-link" target="_blank" rel="noopener noreferrer" class="link-btn">
+                                    <span id="detail-reference-text">View Source Article</span>
+                                    <i class="fa-solid fa-external-link"></i>
+                                </a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Related News Articles Section -->
+                <div class="card articles-card" id="articles-card" style="display: none;">
+                    <div class="card-title-bar">
+                        <h3><i class="fa-solid fa-newspaper"></i> Live Cross-Referenced Reports (<span id="articles-count">0</span>)</h3>
+                    </div>
+                    <div class="articles-grid" id="articles-grid">
+                        <!-- Populated dynamically via JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Raw Debug Inspector Accordion -->
+                <details class="debug-details">
+                    <summary class="debug-summary">
+                        <span><i class="fa-solid fa-code"></i> View Raw Real-Time API Response (Developer Debug)</span>
+                        <i class="fa-solid fa-chevron-down toggle-icon"></i>
+                    </summary>
+                    <pre class="debug-json" id="debug-json">{}</pre>
+                </details>
+            </section>
+        </main>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
+
